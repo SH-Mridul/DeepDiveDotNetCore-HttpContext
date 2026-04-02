@@ -1,6 +1,11 @@
+
+using DeepDiveMiddleware.MiddleComponents;
+
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddTransient<CustomMiddleware>(); // first we have to register the middleware in the DI container, we can register it as transient, scoped or singleton, it depends on our needs, but transient is the most common one for middleware
 var app = builder.Build();
 
+app.UseMiddleware<CustomMiddleware>();
 //regular middleware # 1
 app.Use( async (HttpContext context,RequestDelegate next) => 
 {
@@ -68,6 +73,8 @@ app.UseWhen((context) =>
 //regular middleware # 2
 app.Use(async (HttpContext context, RequestDelegate next) =>
 {
+    //throw new Exception("Something went wrong in middleware number #2");//testing custom middleware, it will catch the exception and return a response to the client with the error message, and it will not execute the next middleware in the pipeline, it will short circuit the pipeline and return the response to the client immediately
+    //throw new Exception("Something went wrong in middleware number #2");
     await context.Response.WriteAsync("Middleware number #2:before calling next\n");
     await next(context); //short circuit the pipeline if we dont call next, the next middleware will not be executed and the response will be sent to the client immediately
     await context.Response.WriteAsync("Middleware number #2:after calling next\n");
@@ -89,5 +96,13 @@ app.Use(async (HttpContext context, RequestDelegate next) =>
     await next(context);
     await context.Response.WriteAsync("Middleware number #3:after calling next\n");
 });
+
+
+//we can write middleware in a custom class,we have to implement the IMiddleware interface
+//and then we can register it in the DI container and then we can use it in the pipeline
+//life time of the middleware is transient by default, we can change it to singleton or scoped if we want
+//we can also app.usemiddleware<CustomMiddleware>() to use the middleware in the pipeline
+// app.usemiddleware<CustomMiddleware>() life time is transient by default
+
 
 app.Run();
